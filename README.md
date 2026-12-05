@@ -2,6 +2,8 @@
 
 A Node.js weather dashboard and an API debugging assignment. Search for a city to see current conditions and a three-day forecast. The sky changes with the weather.
 
+Use the [student workbook](Weather%20Lab%20Student%20Workbook.docx) to record observations, test results, and reflections as you work.
+
 ## Run the app
 
 Use Node.js 22 or later and Git. Fork this repository on GitHub, then clone **your fork**.
@@ -16,6 +18,12 @@ node server.js --demo
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Search for **New Delhi**, **Singapore**, **Oslo**, or **Cairo** to see the four sample weather scenes. Demo dates and values are fixed. Use demo mode throughout the exercises and keep the server running while you make requests from a separate terminal.
 
 For live forecasts, stop the server with Ctrl+C and run `node server.js`. This uses the free non-commercial [Open-Meteo forecast](https://open-meteo.com/en/docs) and [geocoding](https://open-meteo.com/en/docs/geocoding-api) APIs and requires internet access. No API key, npm install, or build step is needed. If port 3000 is busy, set `PORT` to another free port and update the URLs below.
+
+## Explore the API in Swagger UI
+
+With the demo server running, open [Swagger UI](http://127.0.0.1:3000/docs). Before changing any code, expand all four operations and record each HTTP method, path, purpose, and query parameters in your workbook. Pick one operation, choose **Try it out**, enter any required parameters, and select **Execute**. Record the actual response status and one JSON field. What does the documentation tell you that you still need a real request to verify?
+
+Swagger UI loads its browser assets from jsDelivr. If you are offline, read the [OpenAPI specification](http://127.0.0.1:3000/openapi.json) and use the README requests to check the local server.
 
 ## API contract
 
@@ -34,7 +42,7 @@ Latitude must be a nonblank number from −90 to 90 and longitude a nonblank num
 
 ## Work through the exercises in order
 
-The starter contains three deliberate bugs. Run `node --test` before editing. The passing smoke test only checks server health. For **each** exercise, reproduce the bug, write a test that fails for the expected reason, make the smallest fix, then rerun your test and the existing suite. Record the request, the observed and expected result, and the failed and passing test output. Commit each completed exercise separately. Restart the running server after changing app code.
+The starter contains three deliberate bugs. Run `node --test` before editing. The smoke test checks server health and whether the documentation is served. For **each** exercise, reproduce the bug, write a test that fails for the expected reason, make the smallest fix, then rerun your test and the existing suite. Record the request, the observed and expected result, and the failed and passing test output. Commit each completed exercise separately. Restart the running server after changing app code.
 
 ### 1. Reject a missing coordinate value
 
@@ -82,7 +90,7 @@ Choose a feature that needs a visible UI change, a backend change, and a request
 - **API contract:** [Which endpoint, parameter, response field, or error behavior changes?]
 - **Regression test:** [What failure should the test expose?]
 
-Use the prompts below one at a time. Review the diff and run the relevant checks after every change. Commit each stage before starting the next. Keep the existing four endpoint contracts compatible unless your acceptance criteria explicitly call for a change.
+Use the prompts below one at a time. Review the diff and run the relevant checks after every change. Commit each stage before starting the next. Keep the existing four endpoint contracts compatible unless your acceptance criteria explicitly call for a change. Update `openapi.js` as part of your backend commit if the contract changes.
 
 1. **Frontend**. “Implement only the frontend for [feature]. Change `index.html` and `style.css` as needed. Use a temporary sample value to demonstrate the UI. Leave API requests and backend code for later. Show me how to verify the visible change.”
 2. **Backend**. “Implement the API contract for [feature]. Change the Node backend and add a deterministic HTTP test for the new behavior. Leave the browser code alone. Show me the HTTP request and expected response.”

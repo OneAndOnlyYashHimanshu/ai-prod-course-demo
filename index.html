@@ -55,8 +55,42 @@
       <ul id="forecast" class="forecast"></ul>
     </section>
   </main>
-  <footer class="wrap"><small>Live weather and location data by <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="mode"></span></small></footer>
+  <footer class="wrap"><small><a href="/docs" id="docs-link" hidden>Explore the API in Swagger UI</a><br id="docs-break" hidden>Live weather and location data by <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="mode"></span></small></footer>
 
+  <main id="api-docs" class="wrap" hidden aria-labelledby="docs-heading">
+    <h1 id="docs-heading">Weather Lab API</h1>
+    <p><a href="/">Back to Weather Lab</a> · <a href="/openapi.json">OpenAPI specification</a></p>
+    <p id="docs-status" role="status">Loading Swagger UI…</p>
+    <div id="swagger-ui"></div>
+    <noscript><p>Enable JavaScript to use Swagger UI or read the OpenAPI specification above.</p></noscript>
+  </main>
+
+  <script>
+    const showingDocs = window.location.pathname === '/docs';
+    if (showingDocs) {
+      document.title = 'Weather Lab API documentation';
+      for (const selector of ['.banner', 'main.wrap', 'footer.wrap']) {
+        document.querySelector(selector).hidden = true;
+      }
+      document.getElementById('api-docs').hidden = false;
+      const docsStatus = document.getElementById('docs-status');
+      const base = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.32.0/';
+      const stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = base + 'swagger-ui.css';
+      document.head.append(stylesheet);
+      const script = document.createElement('script');
+      script.src = base + 'swagger-ui-bundle.js';
+      script.onload = () => {
+        window.SwaggerUIBundle({ url: '/openapi.json', dom_id: '#swagger-ui', validatorUrl: null });
+        docsStatus.hidden = true;
+      };
+      script.onerror = () => {
+        docsStatus.textContent = 'Swagger UI could not load. Read the OpenAPI specification using the link above.';
+      };
+      document.head.append(script);
+    }
+  </script>
   <script>
     const byId = (id) => document.getElementById(id);
     const status = byId('status');
@@ -172,7 +206,9 @@
     if (window.location.protocol === 'file:') {
       status.textContent = 'Start the Node server to search for weather. See README.md for setup.';
       byId('search').querySelector('button').disabled = true;
-    } else {
+    } else if (!showingDocs) {
+      byId('docs-link').hidden = false;
+      byId('docs-break').hidden = false;
       get('/api/health').then(({ mode }) => {
         if (mode === 'demo') byId('mode').textContent = 'Demo mode uses sample data.';
       }).catch((error) => {

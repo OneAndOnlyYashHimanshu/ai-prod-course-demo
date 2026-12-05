@@ -2,9 +2,13 @@ const { createServer } = require('node:http');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { live, demo } = require('./weather');
+const openapi = require('./openapi');
+const page = readFileSync(join(__dirname, 'index.html'));
 
 const assets = new Map([
-  ['/', ['text/html', readFileSync(join(__dirname, 'index.html'))]],
+  ['/', ['text/html', page]],
+  ['/docs', ['text/html', page]],
+  ['/openapi.json', ['application/json', JSON.stringify(openapi)]],
   ['/style.css', ['text/css', readFileSync(join(__dirname, 'style.css'))]],
 ]);
 
