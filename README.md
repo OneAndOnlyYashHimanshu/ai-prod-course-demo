@@ -6,14 +6,13 @@ Use the [student workbook](Weather%20Lab%20Student%20Workbook.docx) to record ob
 
 ## Run the app
 
-Use Node.js 22 or later and Git. Fork this repository on GitHub, then clone **your fork**.
+Follow [Git and GitHub for Weather Lab](GIT_GUIDE.md) to fork, clone, and create your debugging branch. From the cloned folder, start the app.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/ai-prod-course-demo.git
-cd ai-prod-course-demo
-git switch -c assignment/api-debugging
 node server.js --demo
 ```
+
+> AI prompt: “Guide me through starting Weather Lab in demo mode. Give me one command at a time. Ask me what I see in the terminal and after searching for New Delhi. Help me run the starter test in another terminal and explain what it covers.”
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Search for **New Delhi**, **Singapore**, **Oslo**, or **Cairo** to see the four sample weather scenes. Demo dates and values are fixed. Use demo mode throughout the exercises and keep the server running while you make requests from a separate terminal.
 
@@ -22,6 +21,8 @@ For live forecasts, stop the server with Ctrl+C and run `node server.js`. This u
 ## Explore the API in Swagger UI
 
 With the demo server running, open [Swagger UI](http://127.0.0.1:3000/docs). Before changing any code, expand all four operations and record each HTTP method, path, purpose, and query parameters in your workbook. Pick one operation, choose **Try it out**, enter any required parameters, and select **Execute**. Record the actual response status and one JSON field. What does the documentation tell you that you still need a real request to verify?
+
+> AI prompt: “Walk me through expanding the operations in my local Swagger UI and executing one request. Ask me to report each method, path, purpose, and parameter from the screen. Help me compare the documented response with the status and body I actually receive.”
 
 Swagger UI loads its browser assets from jsDelivr. If you are offline, read the [OpenAPI specification](http://127.0.0.1:3000/openapi.json) and use the README requests to check the local server.
 
@@ -43,6 +44,13 @@ Latitude must be a nonblank number from −90 to 90 and longitude a nonblank num
 ## Work through the exercises in order
 
 The starter contains three deliberate bugs. Run `node --test` before editing. The smoke test checks server health and whether the documentation is served. For **each** exercise, reproduce the bug, write a test that fails for the expected reason, make the smallest fix, then rerun your test and the existing suite. Record the request, the observed and expected result, and the failed and passing test output. Commit each completed exercise separately. Restart the running server after changing app code.
+
+Use this prompt sequence for **each** exercise. Replace the bracketed text and finish one step before using the next prompt.
+
+1. **Observe**. “Help me reproduce Exercise [number] using the README. Ask me for the request, actual result, and expected result. Ask one question that helps me narrow down the source. Hold off on editing.”
+2. **Test**. “Help me write only a regression test for [observed behavior]. Explain which assertion should fail before the fix and why this test layer is appropriate. Have me run it and share the failure.”
+3. **Fix**. “Given [failing assertion and evidence], help me make the smallest app change that fixes it. Keep the regression test and other exercises intact. Ask me to rerun the test, the suite, and the original reproduction.”
+4. **Review and commit**. “Help me read the diff, decide what belongs in this commit, and verify that the new test covers the observed bug. Ask for my test results before suggesting a commit message.” Follow the Git guide and record the commit ID.
 
 ### 1. Reject a missing coordinate value
 
@@ -76,7 +84,7 @@ Write a browser regression test that searches for New Delhi, selects Fahrenheit,
 
 ## Add your own feature with AI
 
-Push your completed debugging branch to your fork. From that branch, create a new branch for your feature.
+Follow the Git guide to push and verify your debugging branch on GitHub.com, then create a feature branch from its latest commit.
 
 ```sh
 git push -u origin assignment/api-debugging
@@ -90,6 +98,8 @@ Choose a feature that needs a visible UI change, a backend change, and a request
 - **API contract:** [Which endpoint, parameter, response field, or error behavior changes?]
 - **Regression test:** [What failure should the test expose?]
 
+> AI prompt: “Help me turn [feature idea] into one testable acceptance example. Ask me what the user does, what they see, what API field or input changes, and what a test should catch. Keep this step to planning.”
+
 Use the prompts below one at a time. Review the diff and run the relevant checks after every change. Commit each stage before starting the next. Keep the existing four endpoint contracts compatible unless your acceptance criteria explicitly call for a change. Update `openapi.js` as part of your backend commit if the contract changes.
 
 1. **Frontend**. “Implement only the frontend for [feature]. Change `index.html` and `style.css` as needed. Use a temporary sample value to demonstrate the UI. Leave API requests and backend code for later. Show me how to verify the visible change.”
@@ -98,7 +108,7 @@ Use the prompts below one at a time. Review the diff and run the relevant checks
 
 If AI proposes several unrelated edits, ask it to narrow the diff. Write down what you accepted or changed and explain why the final request and response match.
 
-Push your feature branch with `git push -u origin feature/YOUR-FEATURE`. Submit links to both branches in your fork, the debugging notes and test commands, and the three feature commits with the prompts you used.
+Use the Git guide to push your feature branch and verify its commits and comparison on GitHub.com. Submit links to both branches in your fork, the debugging notes and test commands, and the three feature commits with the prompts you used.
 
 ## Verification commands
 
