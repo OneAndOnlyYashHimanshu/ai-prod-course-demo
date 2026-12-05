@@ -110,6 +110,10 @@ If AI proposes several unrelated edits, ask it to narrow the diff. Write down wh
 
 Use the Git guide to push your feature branch and verify its commits and comparison on GitHub.com. Submit links to both branches in your fork, the debugging notes and test commands, and the three feature commits with the prompts you used.
 
+## Final capstone: Save cities with SQLite
+
+After completing your AI-assisted feature, add a [local SQLite Saved cities feature](SQLITE_CAPSTONE.md) on a new branch. Build and test the database layer, add and document the list, save, and delete APIs, then connect the UI. Use Swagger UI to verify the API contract and restart the server to verify that saves and deletions persist. Record your results and GitHub.com checks in the workbook.
+
 ## Verification commands
 
 ```sh
