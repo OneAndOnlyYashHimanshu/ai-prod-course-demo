@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore current weather and a three-day forecast while learning to debug APIs.">
+  <title>Weather Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="banner">
+    <div class="wrap">
+      <h1>Weather Lab</h1>
+      <p>Find a city, check its skies, and see what the next three days bring.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section aria-labelledby="search-heading">
+      <h2 id="search-heading">Find a city</h2>
+      <form id="search">
+        <label for="city">City name</label>
+        <div class="search-row">
+          <input id="city" name="q" type="search" placeholder="Try New Delhi" required minlength="2" maxlength="80">
+          <button>Search</button>
+        </div>
+      </form>
+      <div class="options" id="options" hidden>
+        <div>
+          <label for="location">Matching cities</label>
+          <select id="location"></select>
+        </div>
+        <div>
+          <label for="units">Temperature unit</label>
+          <select id="units">
+            <option value="celsius">Celsius</option>
+            <option value="fahrenheit">Fahrenheit</option>
+          </select>
+        </div>
+      </div>
+      <p id="status" role="status"></p>
+      <noscript><p>Enable JavaScript to search for cities and display weather.</p></noscript>
+    </section>
+    <section id="weather" aria-labelledby="place" hidden>
+      <h2 id="place"></h2>
+      <div class="weather-panel" id="scene" data-sky="cloud">
+        <div class="sky" aria-hidden="true"><span></span></div>
+        <div class="readout">
+          <h3>Current conditions</h3>
+          <p id="temperature"></p>
+          <p id="conditions"></p>
+        </div>
+      </div>
+      <h3>Three-day forecast</h3>
+      <ul id="forecast" class="forecast"></ul>
+    </section>
+  </main>
+  <footer class="wrap"><small>Live weather and location data by <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="mode"></span></small></footer>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const status = byId('status');
+    const locationSelect = byId('location');
+    const units = byId('units');
+    const options = byId('options');
+    const weather = byId('weather');
+    let locations = [];
+    let activeRequest;
+
+    async function get(path, params, signal) {
+      const response = await fetch(path + '?' + new URLSearchParams(params), { signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      return data;
+    }
+
+    function beginRequest(message) {
+      activeRequest?.abort();
+      activeRequest = new AbortController();
+      weather.hidden = true;
+      status.textContent = message;
+      return activeRequest.signal;
+    }
+
+    function reportError(error, signal) {
+      if (!signal.aborted) status.textContent = error.message || 'Could not load weather.';
+    }
+
+    function describe(code) {
+      if (code === 0) return ['Clear skies', 'sun'];
+      if ([1, 2].includes(code)) return ['Partly cloudy', 'cloud'];
+      if (code === 3) return ['Overcast', 'cloud'];
+      if ([45, 48].includes(code)) return ['Fog', 'cloud'];
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return ['Snow', 'snow'];
+      if ([95, 96, 99].includes(code)) return ['Thunderstorms', 'rain'];
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return ['Rain', 'rain'];
+      return ['Conditions unavailable', 'cloud'];
+    }
+
+    function placeLabel(place) {
+      return [...new Set([place.name, place.region, place.country].filter(Boolean))].join(', ');
+    }
+
+    function renderWeather(place, current, forecast) {
+      const [description, sky] = describe(current.weatherCode);
+      byId('place').textContent = placeLabel(place);
+      byId('scene').dataset.sky = sky;
+      byId('temperature').textContent = current.temperature + current.unit;
+      byId('conditions').textContent = description + ' · Wind ' + current.windSpeed + ' ' + current.windUnit;
+      byId('forecast').replaceChildren(...forecast.days.map((day) => {
+        const card = document.createElement('li');
+        const date = document.createElement('time');
+        date.dateTime = day.date;
+        date.textContent = new Intl.DateTimeFormat(undefined, {
+          weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
+        }).format(new Date(day.date + 'T00:00:00Z'));
+        const details = document.createElement('span');
+        details.textContent = describe(day.weatherCode)[0];
+        const temperatures = document.createElement('span');
+        temperatures.textContent = 'High ' + day.high + forecast.unit + ' · Low ' + day.low + forecast.unit;
+        card.append(date, details, temperatures);
+        return card;
+      }));
+      weather.hidden = false;
+      status.textContent = 'Weather loaded for ' + place.name + '.';
+    }
+
+    async function loadWeather(place, signal) {
+      status.textContent = 'Loading weather for ' + place.name + '…';
+      const params = { lat: place.latitude, lon: place.longitude, unit: units.value };
+      const [current, forecast] = await Promise.all([
+        get('/api/current', params, signal),
+        get('/api/forecast', params, signal),
+      ]);
+      if (!signal.aborted) renderWeather(place, current, forecast);
+    }
+
+    async function refreshWeather() {
+      const place = locations[Number(locationSelect.value)];
+      if (!place) return;
+      const signal = beginRequest('Loading weather…');
+      try {
+        await loadWeather(place, signal);
+      } catch (error) {
+        reportError(error, signal);
+      }
+    }
+
+    byId('search').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const signal = beginRequest('Searching for cities…');
+      options.hidden = true;
+      try {
+        const data = await get('/api/locations', { q: byId('city').value }, signal);
+        if (signal.aborted) return;
+        locations = data.locations;
+        locationSelect.replaceChildren(...locations.map((place, index) => new Option(placeLabel(place), index)));
+        if (!locations.length) {
+          status.textContent = 'No cities found. Try a different name.';
+          return;
+        }
+        options.hidden = false;
+        await loadWeather(locations[0], signal);
+      } catch (error) {
+        reportError(error, signal);
+      }
+    });
+
+    locationSelect.addEventListener('change', refreshWeather);
+    units.addEventListener('change', refreshWeather);
+
+    if (window.location.protocol === 'file:') {
+      status.textContent = 'Start the Node server to search for weather. See README.md for setup.';
+      byId('search').querySelector('button').disabled = true;
+    } else {
+      get('/api/health').then(({ mode }) => {
+        if (mode === 'demo') byId('mode').textContent = 'Demo mode uses sample data.';
+      }).catch((error) => {
+        if (!activeRequest) status.textContent = error.message;
+      });
+    }
+  </script>
+</body>
+</html>

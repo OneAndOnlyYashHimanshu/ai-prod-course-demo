@@ -1,0 +1,101 @@
+# Weather Lab
+
+A Node.js weather dashboard and an API debugging assignment. Search for a city to see current conditions and a three-day forecast. The sky changes with the weather.
+
+## Run the app
+
+Use Node.js 22 or later and Git. Fork this repository on GitHub, then clone **your fork**.
+
+```sh
+git clone https://github.com/YOUR-USERNAME/ai-prod-course-demo.git
+cd ai-prod-course-demo
+git switch -c assignment/api-debugging
+node server.js --demo
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Search for **New Delhi**, **Singapore**, **Oslo**, or **Cairo** to see the four sample weather scenes. Demo dates and values are fixed. Use demo mode throughout the exercises and keep the server running while you make requests from a separate terminal.
+
+For live forecasts, stop the server with Ctrl+C and run `node server.js`. This uses the free non-commercial [Open-Meteo forecast](https://open-meteo.com/en/docs) and [geocoding](https://open-meteo.com/en/docs/geocoding-api) APIs and requires internet access. No API key, npm install, or build step is needed. If port 3000 is busy, set `PORT` to another free port and update the URLs below.
+
+## API contract
+
+The browser sends HTTP requests to the Node server, which calls the weather provider and returns JSON. A contract describes the inputs and outputs that the browser and server agree on.
+
+| GET endpoint | Query parameters | Successful response |
+| --- | --- | --- |
+| `/api/health` | None | `{ status, mode }` |
+| `/api/locations` | `q` of 2–80 characters after trimming | `{ locations: [{ id, name, region, country, latitude, longitude }] }`. A search with no matches returns an empty array. |
+| `/api/current` | `lat`, `lon`, optional `units` | `{ temperature, unit, weatherCode, windSpeed, windUnit }` |
+| `/api/forecast` | Same as current conditions | `{ unit, days: [{ date, weatherCode, high, low }] }`. Each row describes one local calendar date. |
+
+Latitude must be a nonblank number from −90 to 90 and longitude a nonblank number from −180 to 180. Zero is valid. Temperature units are `celsius` (default) and `fahrenheit`. Wind speed stays in km/h. Invalid input returns HTTP 400 with `{ error }`. Provider failures return HTTP 502 with the same error shape.
+
+`index.html` contains the browser code, `style.css` controls presentation, `server.js` serves the page and API, and `weather.js` connects to Open-Meteo or supplies demo data.
+
+## Work through the exercises in order
+
+The starter contains three deliberate bugs. Run `node --test` before editing. The passing smoke test only checks server health. For **each** exercise, reproduce the bug, write a test that fails for the expected reason, make the smallest fix, then rerun your test and the existing suite. Record the request, the observed and expected result, and the failed and passing test output. Commit each completed exercise separately. Restart the running server after changing app code.
+
+### 1. Reject a missing coordinate value
+
+```sh
+curl -i 'http://127.0.0.1:3000/api/current?lat=&lon=77.21'
+```
+
+Compare the status with the API contract. What is the difference between an omitted query parameter, an empty string, and zero before and after numeric conversion?
+
+Add HTTP regression cases for both weather endpoints. Cover a blank or whitespace-only coordinate, a missing coordinate, and explicit zero. Adapt the temporary-server pattern in `test/smoke.test.js`. Check status and JSON shape so the test catches an invalid request being treated as success.
+
+### 2. Keep each day's low with its date
+
+```sh
+curl -sS 'http://127.0.0.1:3000/api/forecast?lat=28.61&lon=77.21'
+```
+
+Compare the three lows with the demo provider's daily arrays. Trace how separate arrays of dates, highs, and lows become rows. In Celsius, the second day's low should be 19 and the third day's low should be 18.
+
+Write a regression test that checks each date and its low in order. Use demo mode or inject a provider through `createApp({ provider })` with distinct values for each day. Avoid identical fixture values, which can hide an indexing bug.
+
+### 3. Make the temperature selector reach the API
+
+Search for New Delhi, open the browser's Network panel, and switch to Fahrenheit. Inspect the query string and both response bodies. Compare with this direct call.
+
+```sh
+curl -sS 'http://127.0.0.1:3000/api/current?lat=28.61&lon=77.21&units=fahrenheit'
+```
+
+Write a browser regression test that searches for New Delhi, selects Fahrenheit, and checks that the current temperature reads `70°F` and the forecast displays Fahrenheit too. Wait for the weather to render after the unit change. A direct HTTP test alone bypasses the client behavior where the bug occurs. If your class uses Playwright, start your test at the demo URL and use the visible form labels to interact with the page. Document the exact setup and command for your browser test in your fork.
+
+## Add your own feature with AI
+
+Push your completed debugging branch to your fork. From that branch, create a new branch for your feature.
+
+```sh
+git push -u origin assignment/api-debugging
+git switch -c feature/YOUR-FEATURE
+```
+
+Choose a feature that needs a visible UI change, a backend change, and a request or response change connecting them. For example, add an optional wind gust readout using the current-conditions endpoint. Fill in this placeholder in your fork's README before prompting AI.
+
+- **My feature:** [What should the user be able to do?]
+- **Acceptance example:** [Given an input or action, what should appear?]
+- **API contract:** [Which endpoint, parameter, response field, or error behavior changes?]
+- **Regression test:** [What failure should the test expose?]
+
+Use the prompts below one at a time. Review the diff and run the relevant checks after every change. Commit each stage before starting the next. Keep the existing four endpoint contracts compatible unless your acceptance criteria explicitly call for a change.
+
+1. **Frontend**. “Implement only the frontend for [feature]. Change `index.html` and `style.css` as needed. Use a temporary sample value to demonstrate the UI. Leave API requests and backend code for later. Show me how to verify the visible change.”
+2. **Backend**. “Implement the API contract for [feature]. Change the Node backend and add a deterministic HTTP test for the new behavior. Leave the browser code alone. Show me the HTTP request and expected response.”
+3. **Integration**. “Connect the existing UI for [feature] to the API contract we added. Remove the temporary sample value. Verify the user flow, including what happens when the new data is unavailable. Add or update a browser test.”
+
+If AI proposes several unrelated edits, ask it to narrow the diff. Write down what you accepted or changed and explain why the final request and response match.
+
+Push your feature branch with `git push -u origin feature/YOUR-FEATURE`. Submit links to both branches in your fork, the debugging notes and test commands, and the three feature commits with the prompts you used.
+
+## Verification commands
+
+```sh
+node --test
+```
+
+Run the Node tests from the repository root. The starter test opens its own temporary port and needs no running server or internet access. Run any browser regression tests using the command documented in your fork.

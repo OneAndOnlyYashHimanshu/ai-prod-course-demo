@@ -1,0 +1,158 @@
+:root {
+  color-scheme: light;
+  --ink: #1f2933;
+  --muted: #52616b;
+  --paper: #fffdf7;
+  --page: #edf4f2;
+  --primary: #155e75;
+  --primary-dark: #164e63;
+  --accent: #f4b942;
+  --line: #c9d8d5;
+  --sans: Arial, Helvetica, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--page);
+  font: 1.1rem/1.75 Georgia, "Times New Roman", serif;
+}
+
+.wrap { width: min(56rem, calc(100% - 2rem)); margin-inline: auto; }
+
+.banner {
+  background: var(--primary);
+  color: var(--paper);
+  border-bottom: .3rem solid var(--accent);
+  padding-block: clamp(1.75rem, 6vw, 3.5rem);
+}
+
+h1, h2, h3 { font-family: var(--sans); line-height: 1.2; margin: 0 0 .65rem; }
+h1 { font-size: clamp(2.25rem, 6vw, 4rem); }
+h2 { font-size: 1.5rem; color: var(--primary-dark); }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+
+main {
+  background: var(--paper);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  box-shadow: 0 .75rem 2rem #164e6310;
+}
+
+label { display: block; margin-bottom: .25rem; color: var(--muted); font: bold .9rem/1.5 var(--sans); }
+
+.search-row, .options { display: grid; gap: .75rem; }
+.search-row { grid-template-columns: minmax(0, 1fr) auto; }
+.options { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); margin-top: 1rem; }
+
+input, select, button {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  padding: .55rem .75rem;
+  background: white;
+  color: var(--ink);
+  font: 1rem var(--sans);
+}
+
+button { background: var(--primary); color: white; font-weight: bold; cursor: pointer; }
+button:hover { background: var(--primary-dark); }
+button:disabled { cursor: default; opacity: .7; }
+:focus-visible { outline: .2rem solid var(--primary-dark); outline-offset: .2rem; }
+
+#status { min-height: 1.75em; margin-top: .65rem; color: var(--muted); }
+#weather { margin-top: 1.5rem; }
+
+.weather-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border-radius: .5rem;
+  background: linear-gradient(120deg, #dceeee, #a8cad4);
+}
+
+.weather-panel[data-sky="sun"] { background: linear-gradient(120deg, #fff4cf, #f8d890); }
+.weather-panel[data-sky="rain"] { background: linear-gradient(120deg, #e3edf0, #a8becf); }
+.weather-panel[data-sky="snow"] { background: linear-gradient(120deg, #eff7f8, #bbd1dd); }
+
+.readout { position: relative; }
+#temperature { font: bold clamp(2.5rem, 8vw, 4.5rem)/1.2 var(--sans); }
+
+.sky { position: absolute; inset: 0 0 0 55%; pointer-events: none; }
+.sky span {
+  position: absolute;
+  top: 44%;
+  left: 25%;
+  width: 50%;
+  height: 2.25rem;
+  border-radius: 3rem;
+  background: #ffffffba;
+  box-shadow: 1.25rem -1rem 0 .2rem #ffffffba;
+  animation: drift 2s ease-in-out 2 alternate;
+}
+
+[data-sky="sun"] .sky span {
+  top: 20%;
+  width: clamp(3rem, 10vw, 6rem);
+  height: auto;
+  aspect-ratio: 1;
+  background: var(--accent);
+  box-shadow: 0 0 0 .9rem #fff4cf80;
+  animation: glow 2s ease-in-out 2 alternate;
+}
+
+[data-sky="rain"] .sky::after, [data-sky="snow"] .sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 1.25px 5px at center, #155e7588 94%, transparent) 0 0 / 17px 22px;
+  mask-image: linear-gradient(to right, transparent, black 40%);
+  animation: fall .7s linear 6;
+}
+
+[data-sky="snow"] .sky::after {
+  background-image: radial-gradient(circle 2px at center, white 94%, transparent);
+  animation-duration: 2s;
+  animation-iteration-count: 2;
+}
+
+@keyframes drift { to { transform: translateX(18%); } }
+@keyframes glow { to { transform: scale(1.13); } }
+@keyframes fall { to { background-position: 17px 22px; } }
+
+.forecast {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.forecast li {
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  padding: .8rem;
+  background: var(--page);
+  font: .9rem/1.6 var(--sans);
+}
+
+.forecast time, .forecast span { display: block; }
+.forecast time { font-weight: bold; color: var(--primary-dark); }
+footer { padding-block: 1rem; color: var(--muted); }
+a { color: var(--primary); }
+
+@media (max-width: 38rem) {
+  main.wrap { width: 100%; box-shadow: none; }
+  .options, .forecast { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky span, .sky::after { animation: none !important; }
+}
