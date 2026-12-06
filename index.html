@@ -49,7 +49,7 @@
           <h3>Current conditions</h3>
           <p id="temperature"></p>
           <p id="conditions"></p>
-          <p id="gusts">Wind gusts: 20 km/h (preview)</p>
+          <p id="gusts"></p>
         </div>
       </div>
       <h3>Three-day forecast</h3>
@@ -142,6 +142,8 @@
       byId('scene').dataset.sky = sky;
       byId('temperature').textContent = current.temperature + current.unit;
       byId('conditions').textContent = description + ' · Wind ' + current.windSpeed + ' ' + current.windUnit;
+      byId('gusts').textContent = Number.isFinite(current.windGust)
+        ? 'Wind gusts: ' + current.windGust + ' ' + current.windUnit : 'Wind gusts unavailable';
       byId('forecast').replaceChildren(...forecast.days.map((day) => {
         const card = document.createElement('li');
         const date = document.createElement('time');
