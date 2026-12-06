@@ -47,7 +47,7 @@ function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live } =
       const params = parseWeatherQuery(query);
       if (!params) return json(res, 400, { error: 'Supply valid lat, lon and units.' });
       const data = await provider.forecast({
-        ...params, current: 'temperature_2m,weather_code,wind_speed_10m', forecast_days: 1,
+        ...params, current: 'temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m', forecast_days: 1,
       });
       json(res, 200, {
         temperature: data.current.temperature_2m,
@@ -55,6 +55,7 @@ function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live } =
         weatherCode: data.current.weather_code,
         windSpeed: data.current.wind_speed_10m,
         windUnit: data.current_units.wind_speed_10m,
+        windGust: Number.isFinite(data.current.wind_gusts_10m) ? data.current.wind_gusts_10m : null,
       });
     }],
     ['/api/forecast', async (query, res) => {

@@ -45,6 +45,7 @@ module.exports = {
     }), [query('q', { ...string, minLength: 2, maxLength: 80, example: 'New Delhi' }, 'City name, trimmed before validation.')]),
     '/api/current': get('Read current weather conditions', object({
       temperature: number, unit: string, weatherCode: integer, windSpeed: number, windUnit: string,
+      windGust: { ...number, nullable: true, description: 'Wind gust speed in km/h; null when unavailable.' },
     }), weatherParameters),
     '/api/forecast': get('Read the three-day forecast', object({
       unit: string,
