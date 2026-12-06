@@ -1,5 +1,12 @@
 # Weather Lab
 
+## Assignment browser test setup
+
+Use Node.js 22.13+ (or a newer supported major). Install test tools with
+`npm install`, then `npx playwright install chromium`.
+Run server tests with `node --test` and browser tests with `npm run test:browser`.
+Playwright starts an isolated demo server on port 3107 automatically.
+
 A Node.js weather dashboard and an API debugging assignment. Search for a city to see current conditions and a three-day forecast. The sky changes with the weather.
 
 Use the [student workbook](Weather%20Lab%20Student%20Workbook.docx) to record observations, test results, and reflections as you work.
