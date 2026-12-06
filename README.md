@@ -1,5 +1,14 @@
 # Weather Lab
 
+## My feature plan: wind gusts
+
+- My feature: show current wind gusts beside current conditions.
+- Acceptance example: searching New Delhi in demo mode shows Wind gusts: 20 km/h.
+- API contract: GET /api/current adds nullable numeric windGust; windUnit remains km/h.
+- Regression test: HTTP tests check the demo value and unavailable fallback; browser tests check the displayed value and unavailable message.
+
+Implementation stages: frontend preview, backend and contract, then integration.
+
 ## Assignment browser test setup
 
 Use Node.js 22.13+ (or a newer supported major). Install test tools with
