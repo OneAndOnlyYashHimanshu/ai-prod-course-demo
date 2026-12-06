@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const { createApp } = require('../server');
 
 test('the demo server exposes weather and API documentation', async (t) => {
-  const server = createApp({ mode: 'demo' });
+  const server = createApp({ mode: 'demo', databasePath: ':memory:' });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));

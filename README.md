@@ -15,6 +15,22 @@ Use Node.js 22.13+ (or a newer supported major). Install test tools with
 `npm install`, then `npx playwright install chromium`.
 Run server tests with `node --test` and browser tests with `npm run test:browser`.
 Playwright starts an isolated demo server on port 3107 automatically.
+The browser tests use temporary SQLite files; the restart test uses port 3108.
+
+## Saved cities implementation
+
+Run `node server.js --demo`. Search for a city and choose **Save city**.
+The saved list loads when the page opens. Use **Remove** to delete an entry.
+The server initializes `data/weather.sqlite` on first launch; `data/` is ignored
+by Git. `WEATHER_DB_PATH` can select a different file for isolated verification.
+The schema uses integer city ID as the unique primary key, TEXT for name, region
+and country, and REAL for latitude and longitude. All city values use bound
+prepared statements. A second save returns 409. Saves and deletes persist across
+complete Node process restarts.
+
+Open `/docs` for the list, save and delete operations and their error schemas.
+Run `node --test` for database and HTTP tests and `npm run test:browser` for
+Fahrenheit, gusts, Swagger operations, saved cities, restart persistence and errors.
 
 A Node.js weather dashboard and an API debugging assignment. Search for a city to see current conditions and a three-day forecast. The sky changes with the weather.
 
