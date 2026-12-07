@@ -43,6 +43,7 @@
     </section>
     <section id="weather" aria-labelledby="place" hidden>
       <h2 id="place"></h2>
+      <button id="save-city" type="button">Save city</button>
       <div class="weather-panel" id="scene" data-sky="cloud">
         <div class="sky" aria-hidden="true"><span></span></div>
         <div class="readout">
@@ -54,6 +55,11 @@
       </div>
       <h3>Three-day forecast</h3>
       <ul id="forecast" class="forecast"></ul>
+    </section>
+    <section aria-labelledby="saved-heading">
+      <h2 id="saved-heading">Saved cities</h2>
+      <p id="saved-status" role="status"></p>
+      <ul id="saved-cities"></ul>
     </section>
   </main>
   <footer class="wrap"><small><a href="/docs" id="docs-link" hidden>Explore the API in Swagger UI</a><br id="docs-break" hidden>Live weather and location data by <a href="https://open-meteo.com/">Open-Meteo</a>. <span id="mode"></span></small></footer>
@@ -205,6 +211,36 @@
 
     locationSelect.addEventListener('change', refreshWeather);
     units.addEventListener('change', refreshWeather);
+
+    async function savedRequest(path, method = 'GET', city) {
+      const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: city ? JSON.stringify(city) : undefined });
+      if (!response.ok) { const data = await response.json(); throw new Error(data.error || 'Saved cities request failed.'); }
+      return response.status === 204 ? null : response.json();
+    }
+    async function loadSaved() {
+      const { cities } = await savedRequest('/api/saved-cities');
+      byId('saved-cities').replaceChildren(...cities.map(city => {
+        const item = document.createElement('li');
+        const label = document.createElement('span'); label.textContent = placeLabel(city) + ' ';
+        const remove = document.createElement('button'); remove.textContent = 'Remove ' + city.name;
+        remove.addEventListener('click', async () => {
+          remove.disabled = true;
+          try { await savedRequest('/api/saved-cities/' + city.id, 'DELETE'); await loadSaved(); byId('saved-status').textContent = city.name + ' removed.'; }
+          catch (error) { byId('saved-status').textContent = error.message; }
+          finally { remove.disabled = false; }
+        });
+        item.append(label, remove); return item;
+      }));
+      if (!cities.length) byId('saved-status').textContent = 'No saved cities yet.';
+    }
+    byId('save-city').addEventListener('click', async () => {
+      const city = locations[Number(locationSelect.value)]; if (!city) return;
+      byId('save-city').disabled = true;
+      try { await savedRequest('/api/saved-cities', 'POST', city); await loadSaved(); byId('saved-status').textContent = city.name + ' saved.'; }
+      catch (error) { byId('saved-status').textContent = error.message; }
+      finally { byId('save-city').disabled = false; }
+    });
+    if (!showingDocs && window.location.protocol !== 'file:') loadSaved().catch(error => { byId('saved-status').textContent = error.message; });
 
     if (window.location.protocol === 'file:') {
       status.textContent = 'Start the Node server to search for weather. See README.md for setup.';

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createApp } = require('../server');
 test('both weather routes reject missing and blank coordinates, accepting zero', async t => {
-  const server = createApp({ mode: 'demo' });
+  const server = createApp({ mode: 'demo', databasePath: ':memory:' });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   for (const route of ['current', 'forecast']) {

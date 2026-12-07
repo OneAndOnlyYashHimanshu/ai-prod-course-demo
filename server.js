@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { live, demo } = require('./weather');
 const openapi = require('./openapi');
+const { openCities } = require('./saved-cities');
 const page = readFileSync(join(__dirname, 'index.html'));
 
 const assets = new Map([
@@ -30,7 +31,9 @@ function parseWeatherQuery(query) {
   return { latitude: Number(lat), longitude: Number(lon), temperature_unit: units };
 }
 
-function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live } = {}) {
+function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live,
+  databasePath = join(__dirname, 'data', 'weather.sqlite') } = {}) {
+  const cities = openCities(databasePath);
   const routes = new Map([
     ['/api/health', async (_query, res) => json(res, 200, { status: 'ok', mode })],
     ['/api/locations', async (query, res) => {
@@ -77,8 +80,50 @@ function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live } =
     }],
   ]);
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    if (pathname === '/api/saved-cities' || /^\/api\/saved-cities\/[^/]+$/.test(pathname)) {
+      const collection = pathname === '/api/saved-cities';
+      const allowed = collection ? ['GET', 'POST'] : ['DELETE'];
+      if (!allowed.includes(req.method)) {
+        res.setHeader('Allow', allowed.join(', '));
+        return json(res, 405, { error: 'Method not allowed.' });
+      }
+      try {
+        if (req.method === 'GET') return json(res, 200, { cities: cities.list() });
+        if (req.method === 'DELETE') {
+          const raw = pathname.split('/').pop();
+          const id = Number(raw);
+          if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(id)) return json(res, 400, { error: 'Supply a positive integer city ID.' });
+          if (!cities.remove(id)) return json(res, 404, { error: 'City not found.' });
+          res.writeHead(204); return res.end();
+        }
+        let body = '';
+        for await (const chunk of req) {
+          body += chunk;
+          if (Buffer.byteLength(body) > 65536) return json(res, 400, { error: 'Request body too large.' });
+        }
+        let city;
+        try { city = JSON.parse(body); } catch { return json(res, 400, { error: 'Invalid JSON.' }); }
+        if (!city || !Number.isSafeInteger(city.id) || city.id <= 0 ||
+            typeof city.name !== 'string' || !city.name.trim() ||
+            typeof city.region !== 'string' || typeof city.country !== 'string' ||
+            !Number.isFinite(city.latitude) || Math.abs(city.latitude) > 90 ||
+            !Number.isFinite(city.longitude) || Math.abs(city.longitude) > 180) {
+          return json(res, 400, { error: 'Supply valid city fields.' });
+        }
+        const { id, name, region, country, latitude, longitude } = city;
+        const saved = { id, name, region, country, latitude, longitude };
+        try { cities.save(saved); } catch (error) {
+          if (error.errcode === 1555 || error.errcode === 2067) return json(res, 409, { error: 'City already saved.' });
+          throw error;
+        }
+        return json(res, 201, saved);
+      } catch (error) {
+        console.error(error.message);
+        return json(res, 500, { error: 'Saved cities are temporarily unavailable.' });
+      }
+    }
     const route = routes.get(pathname);
     const asset = assets.get(pathname);
     if (!route && !asset) return json(res, 404, { error: 'Route not found.' });
@@ -97,12 +142,14 @@ function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live } =
       json(res, 502, { error: 'Weather data is temporarily unavailable. Try again shortly.' });
     }
   });
+  server.on('close', () => cities.close());
+  return server;
 }
 
 if (require.main === module) {
   const mode = process.argv.includes('--demo') ? 'demo' : 'live';
   const port = Number(process.env.PORT ?? 3000);
-  const server = createApp({ mode });
+  const server = createApp({ mode, databasePath: process.env.WEATHER_DB_PATH || join(__dirname, 'data', 'weather.sqlite') });
   server.listen(port, '127.0.0.1', () => {
     console.log('Weather Lab (' + mode + ') at http://127.0.0.1:' + server.address().port);
   });

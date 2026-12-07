@@ -10,7 +10,7 @@ for (const missing of [false, true]) test('wind gust contract; unavailable=' + m
     if (missing) delete result.current.wind_gusts_10m;
     return result;
   }};
-  const server = createApp({ mode: 'demo', provider }); server.listen(0, '127.0.0.1');
+  const server = createApp({ mode: 'demo', provider, databasePath: ':memory:' }); server.listen(0, '127.0.0.1');
   await once(server, 'listening'); t.after(() => new Promise(resolve => server.close(resolve)));
   const r = await fetch(`http://127.0.0.1:${server.address().port}/api/current?lat=28.61&lon=77.21`);
   assert.equal(r.status, 200); const body = await r.json();
