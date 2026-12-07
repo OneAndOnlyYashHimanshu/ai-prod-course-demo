@@ -4,6 +4,7 @@ const { join } = require('node:path');
 const { live, demo } = require('./weather');
 const openapi = require('./openapi');
 const { openCities } = require('./saved-cities');
+const { createGemini } = require('./gemini');
 const page = readFileSync(join(__dirname, 'index.html'));
 
 const assets = new Map([
@@ -32,8 +33,10 @@ function parseWeatherQuery(query) {
 }
 
 function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live,
-  databasePath = join(__dirname, 'data', 'weather.sqlite') } = {}) {
+  databasePath = join(__dirname, 'data', 'weather.sqlite'), assistant = createGemini() } = {}) {
   const cities = openCities(databasePath);
+  let aiBusy = false;
+  let lastAiRequest = 0;
   const routes = new Map([
     ['/api/health', async (_query, res) => json(res, 200, { status: 'ok', mode })],
     ['/api/locations', async (query, res) => {
@@ -82,6 +85,33 @@ function createApp({ mode = 'live', provider = mode === 'demo' ? demo : live,
 
   const server = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    if (pathname === '/api/assistant') {
+      if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return json(res, 405, { error: 'Use POST for this route.' }); }
+      try {
+        let raw = '';
+        for await (const chunk of req) { raw += chunk; if (Buffer.byteLength(raw) > 4096) return json(res, 400, { error: 'Request too large.' }); }
+        let body;
+        try { body = JSON.parse(raw); } catch { return json(res, 400, { error: 'Invalid JSON.' }); }
+        if (!body || typeof body.question !== 'string' || !body.question.trim() || body.question.length > 280 ||
+            typeof body.city !== 'string' || !body.city.trim() || body.city.length > 100 ||
+            !Number.isFinite(body.latitude) || Math.abs(body.latitude) > 90 ||
+            !Number.isFinite(body.longitude) || Math.abs(body.longitude) > 180 ||
+            !['celsius', 'fahrenheit'].includes(body.units)) return json(res, 400, { error: 'Supply a city, valid coordinates, units and a question of 1–280 characters.' });
+        if (aiBusy || Date.now() - lastAiRequest < 10000) return json(res, 429, { error: 'Wait 10 seconds between assistant requests.' });
+        aiBusy = true;
+        try {
+          const weather = await provider.forecast({ latitude: body.latitude, longitude: body.longitude,
+            temperature_unit: body.units, current: 'temperature_2m,weather_code,wind_speed_10m',
+            daily: 'weather_code,temperature_2m_max,temperature_2m_min', timezone: 'auto', forecast_days: 3 });
+          const result = await assistant({ city: body.city, question: body.question.trim(), mode, weather });
+          lastAiRequest = Date.now();
+          return json(res, 200, { ...result, mode });
+        } finally { aiBusy = false; }
+      } catch (error) {
+        return json(res, [429, 503, 502].includes(error.status) ? error.status : 502,
+          { error: error.status ? error.message : 'The weather assistant is unavailable. Please try again.' });
+      }
+    }
     if (pathname === '/api/saved-cities' || /^\/api\/saved-cities\/[^/]+$/.test(pathname)) {
       const collection = pathname === '/api/saved-cities';
       const allowed = collection ? ['GET', 'POST'] : ['DELETE'];

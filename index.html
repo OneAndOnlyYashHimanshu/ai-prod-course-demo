@@ -55,6 +55,16 @@
       </div>
       <h3>Three-day forecast</h3>
       <ul id="forecast" class="forecast"></ul>
+      <h3>Ask the Weather — Gemini</h3>
+      <p>Your question, selected city and forecast are sent to Google Gemini only when you click Ask.</p>
+      <form id="ask-weather">
+        <label for="weather-question">Weather question</label>
+        <div class="search-row">
+          <input id="weather-question" maxlength="280" required placeholder="Should I carry an umbrella?">
+          <button id="ask-button">Ask Gemini</button>
+        </div>
+      </form>
+      <p id="ai-answer" role="status" style="white-space: pre-wrap"></p>
     </section>
     <section aria-labelledby="saved-heading">
       <h2 id="saved-heading">Saved cities</h2>
@@ -107,6 +117,7 @@
     const weather = byId('weather');
     let locations = [];
     let activeRequest;
+    let aiRequest;
 
     async function get(path, params, signal) {
       const response = await fetch(path + '?' + new URLSearchParams(params), { signal });
@@ -116,6 +127,9 @@
     }
 
     function beginRequest(message) {
+      aiRequest?.abort();
+      byId('ai-answer').textContent = '';
+      byId('ask-button').disabled = false;
       activeRequest?.abort();
       activeRequest = new AbortController();
       weather.hidden = true;
@@ -211,6 +225,22 @@
 
     locationSelect.addEventListener('change', refreshWeather);
     units.addEventListener('change', refreshWeather);
+    byId('ask-weather').addEventListener('submit', async event => {
+      event.preventDefault();
+      const place = locations[Number(locationSelect.value)]; if (!place) return;
+      aiRequest?.abort(); const request = aiRequest = new AbortController();
+      byId('ask-button').disabled = true; byId('ai-answer').textContent = 'Asking Gemini…';
+      try {
+        const response = await fetch('/api/assistant', { method: 'POST', signal: request.signal,
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+            city: place.name, latitude: place.latitude, longitude: place.longitude,
+            units: units.value, question: byId('weather-question').value,
+          }) });
+        const data = await response.json(); if (!response.ok) throw new Error(data.error);
+        if (!request.signal.aborted) byId('ai-answer').textContent = (data.mode === 'demo' ? 'Based on fixed demo weather: ' : '') + data.answer;
+      } catch (error) { if (!request.signal.aborted) byId('ai-answer').textContent = error.message || 'Could not reach the assistant.'; }
+      finally { if (aiRequest === request) byId('ask-button').disabled = false; }
+    });
 
     async function savedRequest(path, method = 'GET', city) {
       const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: city ? JSON.stringify(city) : undefined });

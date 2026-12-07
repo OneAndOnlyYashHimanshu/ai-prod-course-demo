@@ -43,6 +43,21 @@ module.exports = {
     description: 'Expected behavior for the four Weather Lab endpoints. Use Try it out to compare the running app with this contract.',
   },
   paths: {
+    '/api/assistant': { post: {
+      summary: 'Ask Gemini about the selected city forecast',
+      requestBody: { required: true, content: { 'application/json': { schema: object({
+        city: { ...string, minLength: 1, maxLength: 100 },
+        latitude: { ...number, minimum: -90, maximum: 90 },
+        longitude: { ...number, minimum: -180, maximum: 180 },
+        units: { ...string, enum: ['celsius', 'fahrenheit'] },
+        question: { ...string, minLength: 1, maxLength: 280 },
+      }) } } },
+      responses: {
+        200: response('Gemini answer with weather mode', object({ answer: string, model: string, mode: { ...string, enum: ['demo', 'live'] } })),
+        400: response('Invalid JSON or fields', errorSchema), 429: response('Rate limit or provider quota', errorSchema),
+        502: response('Weather or AI provider unavailable', errorSchema), 503: response('Server API key not configured', errorSchema),
+      },
+    } },
     '/api/saved-cities': {
       get: { summary: 'List saved cities by ID ascending', responses: { 200: response('Saved cities', object({ cities: array(citySchema) })) } },
       post: {

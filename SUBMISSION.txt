@@ -1,4 +1,12 @@
 Weather Lab assignment evidence — 6 December 2026
+Gemini extension — 7 December 2026
+Branch: feature/gemini-weather-assistant (based on the completed capstone).
+Actual user instruction: "use gemini for api".
+Adds a weather-question form, server-only Gemini adapter, POST /api/assistant,
+OpenAPI contract, local environment example and mocked HTTP/browser tests.
+Latest checks: node --test: 10 passed; browser suite: 6 passed.
+No real Gemini generation was performed; a local GEMINI_API_KEY is still required.
+The earlier counts and commits below describe the original assignment milestone.
 GitHub owner: OneAndOnlyYashHimanshu
 
 SUBMISSION LINKS

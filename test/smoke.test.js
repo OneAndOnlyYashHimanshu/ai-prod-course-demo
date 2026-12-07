@@ -22,9 +22,10 @@ test('the demo server exposes weather and API documentation', async (t) => {
   assert.equal(specification.status, 200);
   const { paths } = await specification.json();
   assert.deepEqual(Object.keys(paths).sort(), [
-    '/api/current', '/api/forecast', '/api/health', '/api/locations', '/api/saved-cities', '/api/saved-cities/{id}',
+    '/api/assistant', '/api/current', '/api/forecast', '/api/health', '/api/locations', '/api/saved-cities', '/api/saved-cities/{id}',
   ]);
   for (const path of ['/api/current', '/api/forecast', '/api/health', '/api/locations', '/api/saved-cities']) assert.ok(paths[path].get);
   assert.ok(paths['/api/saved-cities'].post);
+  assert.ok(paths['/api/assistant'].post);
   assert.ok(paths['/api/saved-cities/{id}'].delete);
 });

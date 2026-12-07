@@ -1,5 +1,28 @@
 # Weather Lab
 
+## Gemini weather assistant
+
+Search for a city, enter a weather/clothing/outdoor question, then click **Ask Gemini**.
+The Node server fetches the selected forecast and sends that context and question
+to Google Gemini. Demo mode is clearly labeled as fixed sample weather.
+No automatic AI calls or chat history; each click makes one request, answers are
+capped at 512 output tokens and successful requests are spaced by 10 seconds.
+
+Get your key at https://aistudio.google.com/apikey. Copy `.env.example` to `.env`,
+replace the placeholder locally, then start with:
+
+```sh
+node --env-file=.env server.js --demo
+```
+
+Do not commit or paste your key into chat. `.env` is ignored and only the server
+reads `GEMINI_API_KEY`. `GEMINI_MODEL` is configurable; the default is
+`gemini-4-hydrogen`. Model availability/quota depends on your Google project.
+Without a key, the assistant returns a clear 503 and the rest of the app works.
+The new `POST /api/assistant` operation is documented in Swagger UI.
+Tests use mocked Gemini responses; they do not spend your API quota or establish
+that a particular key/model is available. Run `node --test` and `npm run test:browser`.
+
 ## My feature plan: wind gusts
 
 - My feature: show current wind gusts beside current conditions.
